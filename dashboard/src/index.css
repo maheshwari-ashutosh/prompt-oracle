@@ -1,0 +1,75 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 36 48% 96%;
+    --foreground: 210 25% 12%;
+    --card: 32 40% 98%;
+    --card-foreground: 210 25% 12%;
+    --popover: 32 40% 98%;
+    --popover-foreground: 210 25% 12%;
+    --primary: 172 72% 32%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 34 25% 90%;
+    --secondary-foreground: 210 25% 12%;
+    --muted: 32 20% 92%;
+    --muted-foreground: 210 12% 40%;
+    --accent: 22 88% 62%;
+    --accent-foreground: 20 40% 10%;
+    --destructive: 0 72% 52%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 30 16% 84%;
+    --input: 30 16% 84%;
+    --ring: 172 72% 32%;
+    --radius: 1.1rem;
+    --chart-1: 172 72% 32%;
+    --chart-2: 22 88% 62%;
+    --chart-3: 206 48% 34%;
+    --chart-4: 40 70% 52%;
+    --chart-5: 10 70% 58%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: "Space Grotesk", "IBM Plex Sans", "Segoe UI", sans-serif;
+    min-height: 100vh;
+  }
+  .dark {
+    --background: 210 22% 8%;
+    --foreground: 36 36% 92%;
+    --card: 210 22% 11%;
+    --card-foreground: 36 36% 92%;
+    --popover: 210 22% 12%;
+    --popover-foreground: 36 36% 92%;
+    --primary: 172 65% 48%;
+    --primary-foreground: 210 25% 10%;
+    --secondary: 210 16% 20%;
+    --secondary-foreground: 36 36% 92%;
+    --muted: 210 12% 18%;
+    --muted-foreground: 30 18% 68%;
+    --accent: 22 78% 52%;
+    --accent-foreground: 20 40% 10%;
+    --destructive: 0 62% 48%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 210 12% 22%;
+    --input: 210 12% 22%;
+    --ring: 172 65% 48%;
+    --chart-1: 172 65% 48%;
+    --chart-2: 22 78% 52%;
+    --chart-3: 206 40% 54%;
+    --chart-4: 40 70% 60%;
+    --chart-5: 10 70% 58%;
+  }
+}
+
+#root {
+  min-height: 100vh;
+}

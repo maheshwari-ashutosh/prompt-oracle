@@ -1,4 +1,5 @@
 import envPaths from 'env-paths';
+import os from 'node:os';
 import path from 'node:path';
 
 export const APP_NAME = 'po';
@@ -12,6 +13,10 @@ export function getConfigDir(): string {
 export function getLogDir(): string {
   const paths = envPaths(APP_NAME, { suffix: '' });
   return path.join(paths.config, 'logs');
+}
+
+export function getDataDir(): string {
+  return path.join(os.homedir(), '.po', 'db');
 }
 
 export function getLegacyConfigDir(): string {

@@ -5,7 +5,8 @@ import { createAdapter } from '../infrastructure/adapters/adapter.factory.js';
 import {
   parseAiResponse,
   parseClarificationQuestions,
-  parseClassificationResponse
+  parseClassificationResponse,
+  parseMetadataResponse
 } from '../shared/utils/response-parser.js';
 import { renderTemplateFromFile } from '../infrastructure/templates/template.engine.js';
 import { presentQuestions } from './question.presenter.js';
@@ -15,10 +16,11 @@ import type { ClarificationQuestion, UserAnswer } from '../domain/models/clarifi
 import { TraceLogger, type TraceMode } from '../shared/utils/trace-logger.js';
 import { style } from '../shared/utils/terminal-style.js';
 import ora from 'ora';
+import { appendPromptRecord } from '../infrastructure/storage/prompt-record.store.js';
 
 const ANALYSIS_MODEL = 'gpt-5-mini';
 
-type TemplateKind = 'clarify' | 'classify' | 'final';
+type TemplateKind = 'clarify' | 'classify' | 'metadata' | 'final';
 
 export interface EnhanceCommandInput {
   promptArg?: string;
@@ -68,12 +70,15 @@ export async function runEnhancement(input: EnhanceCommandInput): Promise<void> 
 
   const clarifyPrompt = await buildPromptFromTemplate('clarify', { targetModel }, prompt);
   const classifyPrompt = await buildPromptFromTemplate('classify', { targetModel }, prompt);
+  const metadataPrompt = await buildPromptFromTemplate('metadata', { targetModel }, prompt);
 
   await tracer?.log('Built analysis prompts', {
     clarifyTemplate: resolveTemplatePath('clarify'),
     classifyTemplate: resolveTemplatePath('classify'),
+    metadataTemplate: resolveTemplatePath('metadata'),
     clarifyPreview: traceMode === 'detailed' ? clarifyPrompt : undefined,
-    classifyPreview: traceMode === 'detailed' ? classifyPrompt : undefined
+    classifyPreview: traceMode === 'detailed' ? classifyPrompt : undefined,
+    metadataPreview: traceMode === 'detailed' ? metadataPrompt : undefined
   });
 
   if (debug) {
@@ -81,16 +86,20 @@ export async function runEnhancement(input: EnhanceCommandInput): Promise<void> 
     console.log(clarifyPrompt);
     console.log('--- Classify Prompt ---');
     console.log(classifyPrompt);
+    console.log('--- Metadata Prompt ---');
+    console.log(metadataPrompt);
     console.log('-----------------------');
   }
 
   const analysisSpinner = startThinkingSpinner();
   let clarifyResponse;
   let classifyResponse;
+  let metadataResponse;
   try {
-    [clarifyResponse, classifyResponse] = await Promise.all([
+    [clarifyResponse, classifyResponse, metadataResponse] = await Promise.all([
       sendToEnhancer({ adapter, prompt: clarifyPrompt, model: ANALYSIS_MODEL }),
-      sendToEnhancer({ adapter, prompt: classifyPrompt, model: ANALYSIS_MODEL })
+      sendToEnhancer({ adapter, prompt: classifyPrompt, model: ANALYSIS_MODEL }),
+      sendToEnhancer({ adapter, prompt: metadataPrompt, model: ANALYSIS_MODEL })
     ]);
   } finally {
     analysisSpinner?.stop();
@@ -102,12 +111,17 @@ export async function runEnhancement(input: EnhanceCommandInput): Promise<void> 
   if (classifyResponse.exitCode !== 0) {
     throw new Error(`Classification command failed with exit code ${classifyResponse.exitCode}`);
   }
+  if (metadataResponse.exitCode !== 0) {
+    throw new Error(`Metadata command failed with exit code ${metadataResponse.exitCode}`);
+  }
 
   await tracer?.log('Received analysis responses', {
     clarifierCommand: clarifyResponse.command,
     classifierCommand: classifyResponse.command,
+    metadataCommand: metadataResponse.command,
     clarifierRaw: traceMode === 'detailed' ? clarifyResponse.rawOutput : undefined,
-    classifierRaw: traceMode === 'detailed' ? classifyResponse.rawOutput : undefined
+    classifierRaw: traceMode === 'detailed' ? classifyResponse.rawOutput : undefined,
+    metadataRaw: traceMode === 'detailed' ? metadataResponse.rawOutput : undefined
   });
 
   const questions = parseClarificationQuestions(clarifyResponse.rawOutput);
@@ -123,11 +137,21 @@ export async function runEnhancement(input: EnhanceCommandInput): Promise<void> 
     throw new Error('Could not parse classification response.');
   }
 
+  const metadata = parseMetadataResponse(metadataResponse.rawOutput);
+  if (!metadata) {
+    await tracer?.log('Metadata parse failed', {
+      rawOutput: traceMode === 'detailed' ? metadataResponse.rawOutput : undefined
+    });
+    throw new Error('Could not parse metadata response.');
+  }
+
   await tracer?.log('Parsed analysis results', {
     questionCount: questions.length,
     category: classification.category,
     promptStrategy: classification.promptStrategy,
-    persona: classification.persona
+    persona: classification.persona,
+    title: metadata.title,
+    tags: metadata.tags
   });
 
   let answers: UserAnswer[] = [];
@@ -203,6 +227,19 @@ export async function runEnhancement(input: EnhanceCommandInput): Promise<void> 
     throw new Error('Could not parse final prompt response.');
   }
 
+  await appendPromptRecord({
+    title: metadata.title,
+    tags: metadata.tags,
+    category: classification.category,
+    initialPrompt: prompt,
+    finalPrompt: parsed.enhancedPrompt
+  });
+  await tracer?.log('Prompt record stored', {
+    title: metadata.title,
+    tagCount: metadata.tags.length,
+    category: classification.category
+  });
+
   console.log(parsed.enhancedPrompt);
   if (input.options.copy !== false && config.output.autoCopyToClipboard) {
     await clipboard.copy(parsed.enhancedPrompt);
@@ -220,6 +257,8 @@ function resolveTemplatePath(kind: TemplateKind): string {
       return path.join(baseDir, 'clarify-only.md');
     case 'classify':
       return path.join(baseDir, 'classify-only.md');
+    case 'metadata':
+      return path.join(baseDir, 'metadata-only.md');
     case 'final':
       return path.join(baseDir, 'final-prompt.md');
     default:

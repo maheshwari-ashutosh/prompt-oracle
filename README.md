@@ -59,6 +59,9 @@ po enhance "Explain this architecture" --no-copy
 
 # Trace execution to a log file
 po enhance "Explain this architecture" --trace detailed
+
+# Launch the local dashboard
+po dashboard
 ```
 
 Notes:
@@ -116,6 +119,7 @@ The CLI currently reads these templates:
 
 - `templates/meta-prompts/clarify-only.md`
 - `templates/meta-prompts/classify-only.md`
+- `templates/meta-prompts/metadata-only.md`
 - `templates/meta-prompts/final-prompt.md`
 
 If you edit templates, keep the output contracts consistent with what the parser expects:
@@ -125,6 +129,34 @@ If you edit templates, keep the output contracts consistent with what the parser
 - Final output is best returned in a fenced ```prompt block, but plain text is also accepted.
 
 Additional templates exist in `templates/meta-prompts/` (`fast-mode.md`, `strict-mode-call1.md`, `strict-mode-call2.md`) but are not referenced by the current implementation.
+
+## Prompt records
+
+Each successful run appends a JSON line to `~/.po/db/prompts.jsonl`. Each record contains:
+
+```json
+{
+  "title": "title for the prompt",
+  "tags": ["tag1", "tag2"],
+  "category": "category string",
+  "initialPrompt": "user's provided initial prompt",
+  "finalPrompt": "final prompt that is returned to user"
+}
+```
+
+## Dashboard (local)
+
+The dashboard is a React + TypeScript app built with shadcn UI. It reads prompt records from `~/.po/db/prompts.jsonl` via a local API endpoint exposed by the Vite dev server.
+
+![Dashboard screenshot](dashboard/public/image.png)
+
+```bash
+# Start the dashboard (opens browser by default)
+po dashboard
+
+# Change port or skip auto-open
+po dashboard --port 5180 --no-open
+```
 
 ## Exit codes
 

@@ -22,6 +22,11 @@ const ClassificationSchema = z.object({
   persona: z.string().min(1)
 });
 
+const MetadataSchema = z.object({
+  title: z.string().min(1),
+  tags: z.array(z.string().min(1)).min(1)
+});
+
 export interface ParsedResponse {
   type: 'clarification' | 'final' | 'unknown';
   questions?: ClarificationQuestion[];
@@ -33,6 +38,11 @@ export interface ClassificationResult {
   category: string;
   promptStrategy: string;
   persona: string;
+}
+
+export interface PromptMetadata {
+  title: string;
+  tags: string[];
 }
 
 export function parseAiResponse(rawOutput: string): ParsedResponse {
@@ -121,6 +131,26 @@ export function parseClassificationResponse(rawOutput: string): ClassificationRe
   return null;
 }
 
+export function parseMetadataResponse(rawOutput: string): PromptMetadata | null {
+  const blocks = extractFencedBlocks(rawOutput);
+  for (const block of blocks) {
+    if (block.language === 'json' || block.language === '') {
+      const parsed = safeJsonParse(block.content);
+      const validated = MetadataSchema.safeParse(parsed);
+      if (validated.success) {
+        return normalizeMetadata(validated.data);
+      }
+    }
+  }
+
+  const fallback = extractFirstJsonValue(rawOutput);
+  const validated = MetadataSchema.safeParse(fallback);
+  if (validated.success) {
+    return normalizeMetadata(validated.data);
+  }
+  return null;
+}
+
 function extractFencedBlocks(input: string): Array<{ language: string; content: string }> {
   const regex = /```(\w+)?\n([\s\S]*?)```/g;
   const blocks: Array<{ language: string; content: string }> = [];
@@ -139,4 +169,13 @@ function safeJsonParse(content: string): unknown {
   } catch {
     return undefined;
   }
+}
+
+function normalizeMetadata(data: PromptMetadata): PromptMetadata {
+  const title = data.title.trim();
+  const tags = Array.from(new Set(data.tags.map((tag) => tag.trim()).filter(Boolean)));
+  return {
+    title,
+    tags
+  };
 }
