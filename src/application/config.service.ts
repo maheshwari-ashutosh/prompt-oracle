@@ -13,7 +13,7 @@ export async function runConfigCommand(options: { set?: string; get?: string; li
     if (!key || valueParts.length === 0) {
       throw new Error('Invalid --set format. Use key=value');
     }
-    await setConfigValue(key, valueParts.join('='));
+    await setConfigValue(normalizeConfigKeyPath(key), valueParts.join('='));
     console.log(style.success('Config updated.'));
     return;
   }
@@ -45,6 +45,24 @@ function getValueByPath(obj: Record<string, unknown>, path: string): unknown {
     }
     return undefined;
   }, obj);
+}
+
+function normalizeConfigKeyPath(keyPath: string): string {
+  const trimmed = keyPath.trim();
+  if (!trimmed) {
+    return trimmed;
+  }
+
+  if (!trimmed.includes('.')) {
+    if (trimmed === 'enhancer' || trimmed === 'enhancerModel' || trimmed === 'targetModel') {
+      return `defaults.${trimmed}`;
+    }
+    if (trimmed === 'autoCopyToClipboard') {
+      return `output.${trimmed}`;
+    }
+  }
+
+  return trimmed;
 }
 
 function formatValue(value: unknown): string {

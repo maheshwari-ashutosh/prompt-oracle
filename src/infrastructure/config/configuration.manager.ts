@@ -1,12 +1,11 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { ConfigSchema, type AppConfig } from './config.schema.js';
-import { getConfigDir } from './paths.js';
+import { getConfigDir, getLegacyConfigDir } from './paths.js';
 const CONFIG_FILE = 'config.json';
 
 export async function loadConfig(): Promise<AppConfig> {
-  const configPath = getConfigPath();
-  const raw = await readConfigFile(configPath);
+  const raw = await readConfigFile(getConfigPath()) ?? await readConfigFile(getLegacyConfigPath());
   return ConfigSchema.parse(raw ?? {});
 }
 
@@ -20,14 +19,26 @@ export async function writeDefaultConfig(): Promise<void> {
 export async function setConfigValue(keyPath: string, value: string): Promise<void> {
   const configPath = getConfigPath();
   const current = await loadConfig();
-  const updated = setValueByPath(current, keyPath, castValue(value));
+  const desired = castValue(value);
+  const updated = setValueByPath(current, keyPath, desired);
   const validated = ConfigSchema.parse(updated);
+  const persisted = getValueByPath(validated as Record<string, unknown>, keyPath);
+  if (typeof persisted === 'undefined') {
+    throw new Error(`Unknown config key path: ${keyPath}`);
+  }
+  if (!isSameValue(persisted, desired)) {
+    throw new Error(`Config value was not applied (key: ${keyPath}).`);
+  }
   await ensureDir(path.dirname(configPath));
   await fs.writeFile(configPath, JSON.stringify(validated, null, 2), 'utf8');
 }
 
 export function getConfigPath(): string {
   return path.join(getConfigDir(), CONFIG_FILE);
+}
+
+export function getLegacyConfigPath(): string {
+  return path.join(getLegacyConfigDir(), CONFIG_FILE);
 }
 
 async function readConfigFile(configPath: string): Promise<Record<string, unknown> | undefined> {
@@ -69,6 +80,32 @@ function castValue(value: string): unknown {
   if (value === 'false') return false;
   if (!Number.isNaN(Number(value)) && value.trim() !== '') return Number(value);
   return value;
+}
+
+function getValueByPath(obj: Record<string, unknown>, path: string): unknown {
+  return path.split('.').reduce<unknown>((acc, key) => {
+    if (acc && typeof acc === 'object' && key in (acc as Record<string, unknown>)) {
+      return (acc as Record<string, unknown>)[key];
+    }
+    return undefined;
+  }, obj);
+}
+
+function isSameValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) {
+    return true;
+  }
+  if (typeof a !== typeof b) {
+    return false;
+  }
+  if (a && b && typeof a === 'object') {
+    try {
+      return JSON.stringify(a) === JSON.stringify(b);
+    } catch {
+      return false;
+    }
+  }
+  return false;
 }
 
 async function ensureDir(dirPath: string): Promise<void> {

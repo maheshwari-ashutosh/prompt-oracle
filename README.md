@@ -1,6 +1,6 @@
 # prompt-oracle
 
-`prompt-oracle` is a Node.js CLI that turns an initial request into a higher-quality prompt tailored for a target model. It does this by calling an external “AI CLI” via a configurable command template (currently, the only built-in adapter is named `copilot`).
+`po` is a Node.js CLI that turns an initial request into a higher-quality prompt tailored for a target model. It does this by calling an external “AI CLI” via a configurable command template (currently, the only built-in adapter is named `copilot`).
 
 ## How it works
 
@@ -31,41 +31,41 @@ npm run build
 node dist/cli/index.js --help
 ```
 
-Optional: use `npm link` from this repo to make `prompt-oracle` available on your shell `PATH`.
+Optional: use `npm link` from this repo to make `po` available on your shell `PATH`.
 
 ## CLI usage
 
 ```bash
 # Basic
-prompt-oracle enhance "Build a REST API for a todo app"
+po enhance "Build a REST API for a todo app"
 
 # List the built-in model name suggestions
-prompt-oracle models
+po models
 
 # Provide prompt via stdin
-cat prompt.txt | prompt-oracle enhance
+cat prompt.txt | po enhance
 
 # Provide prompt via a file
-prompt-oracle enhance --prompt-file prompt.txt
+po enhance --prompt-file prompt.txt
 
 # Target model (what the final prompt is written for) vs enhancer model (what generates it)
-prompt-oracle enhance "Design a system" --target-model gpt-4.1 --enhancer-model gpt-5.1
+po enhance "Design a system" --target-model gpt-4.1 --enhancer-model gpt-5.1
 
 # Non-interactive mode (prints clarification questions JSON and exits 2 if questions are needed)
-prompt-oracle enhance "Ambiguous request" --non-interactive
+po enhance "Ambiguous request" --non-interactive
 
 # Disable clipboard copy
-prompt-oracle enhance "Explain this architecture" --no-copy
+po enhance "Explain this architecture" --no-copy
 
 # Trace execution to a log file
-prompt-oracle enhance "Explain this architecture" --trace detailed
+po enhance "Explain this architecture" --trace detailed
 ```
 
 Notes:
 
 - `--enhancer` currently only supports `copilot` (any other value errors).
 - `--strict`, `--interactive`, and `--max-rounds` are accepted CLI flags but are not currently used by the implementation.
-- `prompt-oracle models` prints a static list from `src/shared/constants.ts`; availability depends on your underlying enhancer CLI.
+- `po models` prints a static list from `src/shared/constants.ts`; availability depends on your underlying enhancer CLI.
 - `--trace` writes to a log file (defaults under the app config directory in `logs/`); use `--trace-file` to choose an explicit path.
 
 ## Configuration
@@ -73,13 +73,14 @@ Notes:
 Initialize and manage config:
 
 ```bash
-prompt-oracle config --init
-prompt-oracle config --set defaults.enhancerModel=gpt-5.1
-prompt-oracle config --get defaults.enhancerModel
-prompt-oracle config --list
+po config --init
+po config --set enhancerModel=gpt-5.1
+po config --set targetModel=gpt-5.1
+po config --get defaults.enhancerModel
+po config --list
 ```
 
-The config file is written to the OS-specific config directory resolved by `env-paths` for the app name `prompt-oracle`, as `config.json`.
+The config file is written to the OS-specific config directory resolved by `env-paths` for the app name `po`, as `config.json` (with a read fallback to the legacy app name `prompt-oracle`).
 
 Example `config.json`:
 

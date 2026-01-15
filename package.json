@@ -4,7 +4,7 @@
   "description": "CLI to enhance prompts using AI CLI tools",
   "type": "module",
   "bin": {
-    "prompt-oracle": "dist/cli/index.js"
+    "po": "dist/cli/index.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

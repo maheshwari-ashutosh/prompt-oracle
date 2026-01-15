@@ -8,7 +8,7 @@ import { style } from '../shared/utils/terminal-style.js';
 const program = new Command();
 
 program
-  .name('prompt-oracle')
+  .name('po')
   .description('Enhance prompts using AI CLI tools')
   .version('0.1.0');
 

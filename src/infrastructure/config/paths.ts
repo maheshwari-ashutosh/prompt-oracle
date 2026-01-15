@@ -1,7 +1,8 @@
 import envPaths from 'env-paths';
 import path from 'node:path';
 
-const APP_NAME = 'prompt-oracle';
+export const APP_NAME = 'po';
+export const LEGACY_APP_NAME = 'prompt-oracle';
 
 export function getConfigDir(): string {
   const paths = envPaths(APP_NAME, { suffix: '' });
@@ -11,4 +12,9 @@ export function getConfigDir(): string {
 export function getLogDir(): string {
   const paths = envPaths(APP_NAME, { suffix: '' });
   return path.join(paths.config, 'logs');
+}
+
+export function getLegacyConfigDir(): string {
+  const paths = envPaths(LEGACY_APP_NAME, { suffix: '' });
+  return paths.config;
 }
